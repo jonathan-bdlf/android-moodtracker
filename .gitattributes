@@ -1,0 +1,4 @@
+# Keep the Unix wrapper script runnable on Linux/macOS (CI) even when checked out on Windows.
+/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

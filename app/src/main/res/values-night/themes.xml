@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Moodtracker" parent="android:Theme.Material.NoActionBar" />
+</resources>

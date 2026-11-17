@@ -1,0 +1,4 @@
+<resources>
+    <!-- Window theme only: the UI itself is drawn with Compose Material 3 (dynamic colour). -->
+    <style name="Theme.Moodtracker" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
