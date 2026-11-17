@@ -8,6 +8,15 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
+/** Why a restored file was refused. The UI turns [reason] and [detail] into a translated message. */
+class BackupFormatException(val reason: Reason, val detail: String = "") :
+    IllegalArgumentException("$reason $detail".trim()) {
+    enum class Reason {
+        NOT_JSON, NOT_A_BACKUP, NEWER_VERSION, NO_ENTRIES, TOO_MANY_ENTRIES, BAD_ENTRY,
+        BAD_MOOD, BAD_DATE, DATE_OUT_OF_RANGE, NOTE_TOO_LONG, FILE_TOO_LARGE,
+    }
+}
+
 /**
  * JSON format used by the manual export / restore (the file can live on Google Drive).
  *
@@ -54,7 +63,7 @@ object BackupCodec {
             val read = input.read(buffer)
             if (read < 0) break
             total += read
-            require(total <= MAX_FILE_BYTES) { "Fichier trop volumineux pour une sauvegarde Moodtracker." }
+            check(total <= MAX_FILE_BYTES, BackupFormatException.Reason.FILE_TOO_LARGE)
             out.write(buffer, 0, read)
         }
         return out.toString(Charsets.UTF_8.name())
@@ -62,32 +71,35 @@ object BackupCodec {
 
     /**
      * @param today used to reject dates in the future (one day of slack for time zones).
-     * @throws IllegalArgumentException with a user-readable message if the file is not a valid backup.
+     * @throws BackupFormatException if the file is not a valid backup.
      */
     fun decode(json: String, today: LocalDate = LocalDate.now()): List<MoodEntry> {
         val root = runCatching { JSONObject(json) }
-            .getOrElse { throw IllegalArgumentException("Ce fichier n'est pas un JSON valide.") }
-        require(root.optString("format") == FORMAT) { "Ce fichier n'est pas une sauvegarde Moodtracker." }
-        require(root.optInt("version", VERSION) <= VERSION) {
-            "Cette sauvegarde vient d'une version plus récente de l'app."
-        }
+            .getOrElse { throw BackupFormatException(BackupFormatException.Reason.NOT_JSON) }
+        check(root.optString("format") == FORMAT, BackupFormatException.Reason.NOT_A_BACKUP)
+        check(root.optInt("version", VERSION) <= VERSION, BackupFormatException.Reason.NEWER_VERSION)
         val array = root.optJSONArray("entries")
-            ?: throw IllegalArgumentException("La sauvegarde ne contient aucune entrée.")
-        require(array.length() <= MAX_ENTRIES) { "La sauvegarde contient trop d'entrées." }
+            ?: throw BackupFormatException(BackupFormatException.Reason.NO_ENTRIES)
+        check(array.length() <= MAX_ENTRIES, BackupFormatException.Reason.TOO_MANY_ENTRIES)
         val latest = today.plusDays(1)
         return (0 until array.length()).map { index ->
             val item = array.optJSONObject(index)
-                ?: throw IllegalArgumentException("Entrée n° ${index + 1} invalide.")
+                ?: throw BackupFormatException(BackupFormatException.Reason.BAD_ENTRY, "${index + 1}")
             val mood = item.optInt("mood", -1)
-            require(Mood.fromLevel(mood) != null) { "Humeur invalide dans le fichier : $mood" }
+            check(Mood.fromLevel(mood) != null, BackupFormatException.Reason.BAD_MOOD, "$mood")
+            val rawDate = item.optString("date")
             val date = try {
-                LocalDate.parse(item.optString("date"))
+                LocalDate.parse(rawDate)
             } catch (e: DateTimeParseException) {
-                throw IllegalArgumentException("Date invalide dans le fichier : ${item.optString("date").take(20)}")
+                throw BackupFormatException(BackupFormatException.Reason.BAD_DATE, rawDate.take(20))
             }
-            require(!date.isBefore(OLDEST_DATE) && !date.isAfter(latest)) { "Date hors limites dans le fichier : $date" }
+            check(
+                !date.isBefore(OLDEST_DATE) && !date.isAfter(latest),
+                BackupFormatException.Reason.DATE_OUT_OF_RANGE,
+                "$date",
+            )
             val note = item.optString("note", "")
-            require(note.length <= MAX_NOTE_LENGTH) { "Note trop longue le $date." }
+            check(note.length <= MAX_NOTE_LENGTH, BackupFormatException.Reason.NOTE_TOO_LONG, "$date")
             MoodEntry(
                 epochDay = date.toEpochDay(),
                 mood = mood,
@@ -95,5 +107,9 @@ object BackupCodec {
                 updatedAt = item.optLong("updatedAt", System.currentTimeMillis()),
             )
         }
+    }
+
+    private fun check(condition: Boolean, reason: BackupFormatException.Reason, detail: String = "") {
+        if (!condition) throw BackupFormatException(reason, detail)
     }
 }

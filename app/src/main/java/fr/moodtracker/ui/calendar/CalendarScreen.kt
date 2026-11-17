@@ -23,8 +23,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,11 +58,19 @@ import fr.moodtracker.data.MoodEntry
 import fr.moodtracker.data.OnMoodColor
 import fr.moodtracker.data.date
 import fr.moodtracker.data.moodOrNull
-import fr.moodtracker.ui.WeekdayInitials
+import fr.moodtracker.ui.components.MoodCard
 import fr.moodtracker.ui.components.MoodLegend
+import fr.moodtracker.ui.components.SectionTitle
+import fr.moodtracker.ui.components.groupItemShape
+import fr.moodtracker.ui.currentLocale
+import fr.moodtracker.ui.dayIndexInWeek
+import fr.moodtracker.ui.firstDayOfWeek
 import fr.moodtracker.ui.formatLong
 import fr.moodtracker.ui.formatMonth
 import fr.moodtracker.ui.formatShort
+import fr.moodtracker.ui.theme.MoodThemeValues
+import fr.moodtracker.ui.weekdayInitials
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -73,6 +83,8 @@ fun CalendarScreen(
     contentPadding: PaddingValues,
     onDayClick: (LocalDate) -> Unit,
 ) {
+    val locale = currentLocale()
+    val firstDay = firstDayOfWeek(locale)
     val currentMonth = YearMonth.from(today)
     var month by rememberSaveable { mutableStateOf(currentMonth) }
     val monthEntries = remember(entries, month) {
@@ -86,97 +98,92 @@ fun CalendarScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = contentPadding.calculateTopPadding() + 4.dp,
+            top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 16.dp,
         ),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { month = month.minusMonths(1) }) {
-                    Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = "Mois précédent")
-                }
-                Text(
-                    text = month.formatMonth(),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { month = month.plusMonths(1) }, enabled = month < currentMonth) {
-                    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = "Mois suivant")
-                }
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                WeekdayInitials.forEach { initial ->
+            MoodCard(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { month = month.minusMonths(1) }) {
+                        Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.previous_month))
+                    }
                     Text(
-                        text = initial,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = month.formatMonth(locale),
+                        style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = { month = month.plusMonths(1) }, enabled = month < currentMonth) {
+                        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.next_month))
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    weekdayInitials(locale).forEach { initial ->
+                        Text(
+                            text = initial,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                var drag by remember { mutableFloatStateOf(0f) }
+                AnimatedContent(
+                    targetState = month,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        (slideInHorizontally { width -> if (forward) width else -width } + fadeIn()) togetherWith
+                            (slideOutHorizontally { width -> if (forward) -width else width } + fadeOut())
+                    },
+                    label = "month",
+                    modifier = Modifier.pointerInput(Unit) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { drag = 0f },
+                            onDragEnd = {
+                                if (drag > SWIPE_THRESHOLD) {
+                                    month = month.minusMonths(1)
+                                } else if (drag < -SWIPE_THRESHOLD && month < YearMonth.now()) {
+                                    month = month.plusMonths(1)
+                                }
+                                drag = 0f
+                            },
+                            onDragCancel = { drag = 0f },
+                            onHorizontalDrag = { _, amount -> drag += amount },
+                        )
+                    },
+                ) { shownMonth ->
+                    MonthGrid(month = shownMonth, firstDay = firstDay, today = today, entries = entries, onDayClick = onDayClick)
+                }
+                Spacer(Modifier.height(12.dp))
+                MoodLegend()
+                if (month != currentMonth) {
+                    TextButton(onClick = { month = currentMonth }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.back_to_current_month))
+                    }
                 }
             }
         }
-        item {
-            var drag by remember { mutableFloatStateOf(0f) }
-            AnimatedContent(
-                targetState = month,
-                transitionSpec = {
-                    val forward = targetState > initialState
-                    (slideInHorizontally { width -> if (forward) width else -width } + fadeIn()) togetherWith
-                        (slideOutHorizontally { width -> if (forward) -width else width } + fadeOut())
-                },
-                label = "month",
-                modifier = Modifier.pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = {
-                            if (drag > SWIPE_THRESHOLD) {
-                                month = month.minusMonths(1)
-                            } else if (drag < -SWIPE_THRESHOLD && month < YearMonth.now()) {
-                                month = month.plusMonths(1)
-                            }
-                            drag = 0f
-                        },
-                        onDragCancel = { drag = 0f },
-                        onHorizontalDrag = { _, amount -> drag += amount },
-                    )
-                },
-            ) { shownMonth ->
-                MonthGrid(month = shownMonth, today = today, entries = entries, onDayClick = onDayClick)
-            }
-        }
-        item {
-            Spacer(Modifier.height(12.dp))
-            MoodLegend()
-            if (month != currentMonth) {
-                TextButton(
-                    onClick = { month = currentMonth },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Revenir au mois en cours") }
-            }
-        }
-        item {
-            Text(
-                text = "Entrées du mois",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
-            )
-        }
+        item { SectionTitle(stringResource(R.string.month_entries)) }
         if (monthEntries.isEmpty()) {
             item {
-                Text(
-                    text = "Aucune journée notée ce mois-ci. Touche un jour du calendrier pour le remplir.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
+                MoodCard {
+                    Text(
+                        text = stringResource(R.string.month_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
-        items(monthEntries, key = { it.epochDay }) { entry ->
-            EntryRow(entry = entry, onClick = { onDayClick(entry.date) })
+        itemsIndexed(monthEntries, key = { _, entry -> entry.epochDay }) { index, entry ->
+            EntryRow(
+                entry = entry,
+                index = index,
+                count = monthEntries.size,
+                onClick = { onDayClick(entry.date) },
+            )
         }
     }
 }
@@ -184,11 +191,12 @@ fun CalendarScreen(
 @Composable
 private fun MonthGrid(
     month: YearMonth,
+    firstDay: DayOfWeek,
     today: LocalDate,
     entries: Map<Long, MoodEntry>,
     onDayClick: (LocalDate) -> Unit,
 ) {
-    val offset = month.atDay(1).dayOfWeek.value - 1 // weeks start on Monday
+    val offset = dayIndexInWeek(month.atDay(1), firstDay)
     val length = month.lengthOfMonth()
     val rows = (offset + length + 6) / 7
     Column(Modifier.fillMaxWidth()) {
@@ -229,7 +237,11 @@ private fun RowScope.DayCell(
         isFuture -> Color.Transparent
         else -> colors.surfaceContainerHigh
     }
-    val description = date.formatLong() + ", " + (mood?.label ?: "pas encore noté")
+    val description = stringResource(
+        R.string.day_cell_description,
+        date.formatLong(locale = currentLocale()),
+        mood?.let { stringResource(it.labelRes) } ?: stringResource(R.string.day_not_logged),
+    )
     Box(
         modifier = Modifier
             .weight(1f)
@@ -265,34 +277,40 @@ private fun RowScope.DayCell(
     }
 }
 
+/** One row of the month's grouped list (One UI style: one rounded block, inset dividers). */
 @Composable
-private fun EntryRow(entry: MoodEntry, onClick: () -> Unit) {
+private fun EntryRow(entry: MoodEntry, index: Int, count: Int, onClick: () -> Unit) {
     val mood = entry.moodOrNull ?: return
-    ListItem(
-        headlineContent = { Text(entry.date.formatShort()) },
-        supportingContent = if (entry.note.isNotBlank()) {
-            { Text(entry.note, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-        } else {
-            null
-        },
-        leadingContent = {
-            Icon(
-                painter = painterResource(mood.iconFilled),
-                contentDescription = null,
-                tint = mood.color,
-                modifier = Modifier.size(36.dp),
-            )
-        },
-        trailingContent = {
-            Text(
-                text = mood.label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
+    Column(
+        Modifier
+            .clip(groupItemShape(index, count))
+            .background(MoodThemeValues.surfaces.card)
             .clickable(onClick = onClick),
-    )
+    ) {
+        if (index > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 20.dp))
+        ListItem(
+            headlineContent = { Text(entry.date.formatShort(currentLocale())) },
+            supportingContent = if (entry.note.isNotBlank()) {
+                { Text(entry.note, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            } else {
+                null
+            },
+            leadingContent = {
+                Icon(
+                    painter = painterResource(mood.iconFilled),
+                    contentDescription = null,
+                    tint = mood.color,
+                    modifier = Modifier.size(36.dp),
+                )
+            },
+            trailingContent = {
+                Text(
+                    text = stringResource(mood.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
 }

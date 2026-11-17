@@ -8,7 +8,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import fr.moodtracker.MainActivity
+import fr.moodtracker.R
 import fr.moodtracker.container
+import fr.moodtracker.data.Mood
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -24,6 +26,8 @@ class AppFlowTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val today = LocalDate.now()
+    private val res get() = compose.activity.resources
+    private fun text(id: Int) = res.getString(id)
 
     @Before
     fun startWithAnEmptyToday() = runBlocking {
@@ -44,20 +48,22 @@ class AppFlowTest {
 
     @Test
     fun logTodayThenFindItInCalendarAndStats() {
-        waitForText("Comment te sens-tu aujourd'hui ?")
-        compose.onNodeWithText("Très bien").performClick()
-        compose.onNodeWithText("Enregistrer").performClick()
-        waitForText("Ta journée est notée")
+        val veryGood = res.getString(Mood.VERY_GOOD.labelRes)
+        waitForText(text(R.string.today_question))
+        compose.onNodeWithText(veryGood).performClick()
+        compose.onNodeWithText(text(R.string.save)).performClick()
+        waitForText(text(R.string.today_logged))
 
-        compose.onNodeWithText("Calendrier").performClick()
-        val todayCell = "${today.formatLong()}, Très bien"
+        compose.onNodeWithText(text(R.string.tab_calendar)).performClick()
+        val locale = res.configuration.locales[0]
+        val todayCell = res.getString(R.string.day_cell_description, today.formatLong(locale = locale), veryGood)
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithContentDescription(todayCell).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription(todayCell).assertExists()
 
-        compose.onNodeWithText("Stats").performClick()
-        waitForText("Jours notés")
-        compose.onNodeWithText("Répartition").assertExists()
+        compose.onNodeWithText(text(R.string.tab_stats)).performClick()
+        waitForText(text(R.string.stat_days_logged))
+        compose.onNodeWithText(text(R.string.breakdown)).assertExists()
     }
 }

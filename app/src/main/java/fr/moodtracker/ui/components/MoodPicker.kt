@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,7 @@ fun MoodPicker(
                             scaleY = scale
                         }
                         .background(
-                            if (isSelected) mood.color.copy(alpha = 0.22f) else Color.Transparent,
+                            if (isSelected) mood.color.copy(alpha = 0.25f) else Color.Transparent,
                             CircleShape,
                         ),
                     contentAlignment = Alignment.Center,
@@ -91,7 +92,7 @@ fun MoodPicker(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = mood.label,
+                    text = stringResource(mood.labelRes),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isSelected) FontWeight.SemiBold else null,
                     color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -119,7 +120,7 @@ fun MoodLegend(modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.size(4.dp))
                 Text(
-                    text = mood.label,
+                    text = stringResource(mood.labelRes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

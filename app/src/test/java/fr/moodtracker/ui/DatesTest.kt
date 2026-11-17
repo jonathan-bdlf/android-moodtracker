@@ -2,40 +2,75 @@ package fr.moodtracker.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 
 class DatesTest {
     private val today = LocalDate.of(2026, 11, 17)
+    private val fr = Locale.FRANCE
+    private val us = Locale.US
 
     @Test
-    fun `long date is French and capitalised, without the current year`() {
-        assertEquals("Mardi 17 novembre", today.formatLong(today))
+    fun `long date in French is capitalised, without the current year`() {
+        assertEquals("Mardi 17 novembre", today.formatLong(today, fr))
+    }
+
+    @Test
+    fun `long date in English uses the English order`() {
+        assertEquals("Tuesday, November 17", today.formatLong(today, us))
     }
 
     @Test
     fun `long date shows the year when it is not the current one`() {
-        assertEquals("Mercredi 31 décembre 2025", LocalDate.of(2025, 12, 31).formatLong(today))
+        val newYearsEve = LocalDate.of(2025, 12, 31)
+        assertEquals("Mercredi 31 décembre 2025", newYearsEve.formatLong(today, fr))
+        assertEquals("Wednesday, December 31, 2025", newYearsEve.formatLong(today, us))
     }
 
     @Test
-    fun `month title`() {
-        assertEquals("Novembre 2026", YearMonth.of(2026, 11).formatMonth())
-        assertEquals("Février 2027", YearMonth.of(2027, 2).formatMonth())
+    fun `short date`() {
+        assertEquals("Tue, Nov 17", today.formatShort(us))
+        assertEquals(true, today.formatShort(fr).startsWith("Mar"))
     }
 
     @Test
-    fun `relative labels for today and yesterday`() {
-        assertEquals("Aujourd'hui", today.relativeLabel(today))
-        assertEquals("Hier", today.minusDays(1).relativeLabel(today))
-        assertEquals("Dimanche 15 novembre", today.minusDays(2).relativeLabel(today))
+    fun `month title in both languages`() {
+        assertEquals("Novembre 2026", YearMonth.of(2026, 11).formatMonth(fr))
+        assertEquals("November 2026", YearMonth.of(2026, 11).formatMonth(us))
+        assertEquals("Février 2027", YearMonth.of(2027, 2).formatMonth(fr))
     }
 
     @Test
-    fun `week starts on Monday and months have twelve initials`() {
-        assertEquals(7, WeekdayInitials.size)
-        assertEquals("L", WeekdayInitials.first())
-        assertEquals("D", WeekdayInitials.last())
-        assertEquals(12, MonthInitials.size)
+    fun `relative day`() {
+        assertEquals(RelativeDay.TODAY, today.relativeLabel(today))
+        assertEquals(RelativeDay.YESTERDAY, today.minusDays(1).relativeLabel(today))
+        assertEquals(RelativeDay.OTHER, today.minusDays(2).relativeLabel(today))
+        assertEquals(RelativeDay.OTHER, today.plusDays(1).relativeLabel(today))
+    }
+
+    @Test
+    fun `week starts on Monday in France and Sunday in the US`() {
+        assertEquals(DayOfWeek.MONDAY, firstDayOfWeek(fr))
+        assertEquals(DayOfWeek.SUNDAY, firstDayOfWeek(us))
+        assertEquals(listOf("L", "M", "M", "J", "V", "S", "D"), weekdayInitials(fr))
+        assertEquals(listOf("S", "M", "T", "W", "T", "F", "S"), weekdayInitials(us))
+    }
+
+    @Test
+    fun `calendar column of a day depends on the first day of the week`() {
+        val sundayFirstOfNovember = LocalDate.of(2026, 11, 1)
+        assertEquals(6, dayIndexInWeek(sundayFirstOfNovember, DayOfWeek.MONDAY))
+        assertEquals(0, dayIndexInWeek(sundayFirstOfNovember, DayOfWeek.SUNDAY))
+        assertEquals(0, dayIndexInWeek(LocalDate.of(2026, 11, 2), DayOfWeek.MONDAY))
+    }
+
+    @Test
+    fun `month initials`() {
+        assertEquals(12, monthInitials(fr).size)
+        assertEquals("J", monthInitials(fr).first())
+        assertEquals("D", monthInitials(fr).last())
+        assertEquals("D", monthInitials(us).last())
     }
 }

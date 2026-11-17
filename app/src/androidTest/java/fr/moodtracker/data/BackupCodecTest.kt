@@ -100,6 +100,18 @@ class BackupCodecTest {
     }
 
     @Test
+    fun eachRefusalCarriesItsReasonForTheTranslatedMessage() {
+        fun reasonOf(json: String) =
+            (runCatching { BackupCodec.decode(json, today) }.exceptionOrNull() as BackupFormatException).reason
+        assertEquals(BackupFormatException.Reason.NOT_JSON, reasonOf("nope"))
+        assertEquals(BackupFormatException.Reason.NOT_A_BACKUP, reasonOf("""{"format":"x"}"""))
+        assertEquals(BackupFormatException.Reason.NEWER_VERSION, reasonOf(backup(version = 9)))
+        assertEquals(BackupFormatException.Reason.BAD_MOOD, reasonOf(backup("""{"date":"2026-11-17","mood":0}""")))
+        assertEquals(BackupFormatException.Reason.BAD_DATE, reasonOf(backup("""{"date":"hier","mood":3}""")))
+        assertEquals(BackupFormatException.Reason.DATE_OUT_OF_RANGE, reasonOf(backup("""{"date":"2030-01-01","mood":3}""")))
+    }
+
+    @Test
     fun readTextKeepsAccentsAndRefusesOversizedFiles() {
         val text = "journée réussie, à refaire"
         assertEquals(text, BackupCodec.readText(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))))

@@ -20,19 +20,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import fr.moodtracker.R
@@ -41,12 +44,15 @@ import fr.moodtracker.data.MoodEntry
 import fr.moodtracker.data.OnMoodColor
 import fr.moodtracker.data.currentStreak
 import fr.moodtracker.data.moodOrNull
-import fr.moodtracker.ui.WeekdayInitials
+import fr.moodtracker.ui.components.MoodCard
 import fr.moodtracker.ui.components.MoodEditor
+import fr.moodtracker.ui.components.moodCardBrush
 import fr.moodtracker.ui.components.rememberEnableNotifications
 import fr.moodtracker.ui.components.rememberNotificationsEnabled
+import fr.moodtracker.ui.currentLocale
 import fr.moodtracker.ui.formatLong
 import java.time.LocalDate
+import java.time.format.TextStyle
 
 @Composable
 fun TodayScreen(
@@ -62,6 +68,7 @@ fun TodayScreen(
     val streak = remember(entries, today) { currentStreak(entries.keys, today) }
     val notificationsEnabled = rememberNotificationsEnabled()
     val enableNotifications = rememberEnableNotifications()
+    var preview by remember(entry) { mutableStateOf(entry?.moodOrNull) }
 
     Column(
         modifier = Modifier
@@ -70,35 +77,45 @@ fun TodayScreen(
             .consumeWindowInsets(contentPadding)
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = today.formatLong(today),
+            text = today.formatLong(today, currentLocale()),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp),
         )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = if (entry == null) "Comment te sens-tu aujourd'hui ?" else "Ta journée est notée",
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        if (streak > 1) {
-            Spacer(Modifier.height(12.dp))
-            StreakBadge(streak)
+        MoodCard(brush = moodCardBrush(preview)) {
+            Text(
+                text = stringResource(if (entry == null) R.string.today_question else R.string.today_logged),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (streak > 1) {
+                Spacer(Modifier.height(10.dp))
+                StreakBadge(streak)
+            }
+            Spacer(Modifier.height(16.dp))
+            MoodEditor(
+                entry = entry,
+                onSave = onSave,
+                onDelete = onDelete,
+                onSelectionChange = { preview = it },
+            )
         }
         if (reminderEnabled && !notificationsEnabled) {
-            Spacer(Modifier.height(16.dp))
             NotificationsOffCard(onEnable = enableNotifications)
         }
-        Spacer(Modifier.height(24.dp))
-        MoodEditor(entry = entry, onSave = onSave, onDelete = onDelete)
-        Spacer(Modifier.height(32.dp))
-        LastDays(today = today, entries = entries, onDayClick = onDayClick)
+        MoodCard {
+            LastDays(today = today, entries = entries, onDayClick = onDayClick)
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
 private fun StreakBadge(streak: Int) {
+    val resources = LocalContext.current.resources
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -110,31 +127,38 @@ private fun StreakBadge(streak: Int) {
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(6.dp))
-            Text("$streak jours d'affilée", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = resources.getQuantityString(R.plurals.streak_badge, streak, streak),
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
 
 @Composable
 private fun NotificationsOffCard(onEnable: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_notifications),
-                contentDescription = null,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+    MoodCard(contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_notifications),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Notifications désactivées", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Active-les pour recevoir ton rappel quotidien.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                TextButton(onClick = onEnable, modifier = Modifier.align(Alignment.End)) { Text("Activer") }
+                Text(stringResource(R.string.notifications_off_title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.notifications_off_text), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onEnable, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(R.string.turn_on))
+                }
             }
         }
     }
@@ -143,8 +167,9 @@ private fun NotificationsOffCard(onEnable: () -> Unit) {
 /** The last seven days, to spot and fill a forgotten day quickly. */
 @Composable
 private fun LastDays(today: LocalDate, entries: Map<Long, MoodEntry>, onDayClick: (LocalDate) -> Unit) {
-    Text("Ces derniers jours", style = MaterialTheme.typography.titleSmall)
-    Spacer(Modifier.height(8.dp))
+    val locale = currentLocale()
+    Text(stringResource(R.string.last_days), style = MaterialTheme.typography.titleSmall)
+    Spacer(Modifier.height(10.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         for (offset in 6 downTo 0) {
             val day = today.minusDays(offset.toLong())
@@ -158,7 +183,7 @@ private fun LastDays(today: LocalDate, entries: Map<Long, MoodEntry>, onDayClick
                     .padding(4.dp),
             ) {
                 Text(
-                    text = WeekdayInitials[day.dayOfWeek.value - 1],
+                    text = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale).uppercase(locale),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

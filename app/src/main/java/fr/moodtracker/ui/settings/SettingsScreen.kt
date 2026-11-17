@@ -1,26 +1,32 @@
 package fr.moodtracker.ui.settings
 
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -29,7 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,16 +45,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import fr.moodtracker.R
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import fr.moodtracker.R
 import fr.moodtracker.data.Settings
 import fr.moodtracker.reminder.ReminderScheduler
 import fr.moodtracker.security.BiometricLock
+import fr.moodtracker.ui.components.MoodCard
+import fr.moodtracker.ui.components.SectionTitle
 import fr.moodtracker.ui.components.rememberEnableNotifications
 import fr.moodtracker.ui.components.rememberNotificationsEnabled
+import fr.moodtracker.ui.currentLocale
+import fr.moodtracker.ui.theme.MoodThemeValues
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +80,7 @@ fun SettingsScreen(
     onImport: (Uri) -> Unit,
 ) {
     val context = LocalContext.current
+    val background = MoodThemeValues.surfaces.background
     val notificationsEnabled = rememberNotificationsEnabled()
     val enableNotifications = rememberEnableNotifications(onEnabled = { onReminderEnabledChange(true) })
     val lockAvailable = remember { BiometricLock.isAvailable(context) }
@@ -76,6 +92,7 @@ fun SettingsScreen(
     }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<Uri?>(null) }
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -85,14 +102,19 @@ fun SettingsScreen(
     ) { uri -> pendingImport = uri }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = background,
         topBar = {
-            TopAppBar(
-                title = { Text("Réglages") },
+            LargeTopAppBar(
+                title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Retour")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
+                expandedHeight = LargeTitleHeight,
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = background, scrolledContainerColor = background),
+                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -103,96 +125,122 @@ fun SettingsScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
-            SectionTitle("Rappel quotidien")
-            ListItem(
-                headlineContent = { Text("Rappel quotidien") },
-                supportingContent = { Text("Une notification si ta journée n'est pas encore notée") },
-                leadingContent = { Icon(painterResource(R.drawable.ic_notifications), contentDescription = null) },
-                trailingContent = {
-                    Switch(
-                        checked = settings.reminderEnabled,
-                        onCheckedChange = { checked ->
-                            if (checked) enableNotifications() else onReminderEnabledChange(false)
-                        },
-                    )
-                },
-            )
-            ListItem(
-                headlineContent = { Text("Heure du rappel") },
-                supportingContent = {
-                    Text("%02d:%02d".format(settings.reminderHour, settings.reminderMinute))
-                },
-                leadingContent = { Icon(painterResource(R.drawable.ic_schedule), contentDescription = null) },
-                modifier = Modifier.clickable(enabled = settings.reminderEnabled) { showTimePicker = true },
-            )
-            if (settings.reminderEnabled && !notificationsEnabled) {
-                WarningCard(
-                    text = "Les notifications sont bloquées pour Moodtracker : le rappel ne s'affichera pas.",
-                    action = "Autoriser",
-                    onAction = enableNotifications,
-                )
-            }
-            if (settings.reminderEnabled && !exactAlarms) {
-                ListItem(
-                    headlineContent = { Text("Rappel à l'heure exacte") },
-                    supportingContent = {
-                        Text("Sans cette autorisation, Android peut décaler le rappel de quelques minutes")
+            SectionTitle(stringResource(R.string.section_reminder))
+            SettingsGroup {
+                SettingsRow(
+                    icon = R.drawable.ic_notifications,
+                    title = stringResource(R.string.reminder_switch),
+                    subtitle = stringResource(R.string.reminder_switch_desc),
+                    trailing = {
+                        Switch(
+                            checked = settings.reminderEnabled,
+                            onCheckedChange = { checked ->
+                                if (checked) enableNotifications() else onReminderEnabledChange(false)
+                            },
+                        )
                     },
-                    leadingContent = { Icon(painterResource(R.drawable.ic_schedule), contentDescription = null) },
-                    trailingContent = { TextButton(onClick = { ReminderScheduler.openExactAlarmSettings(context) }) { Text("Autoriser") } },
+                )
+                GroupDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_schedule,
+                    title = stringResource(R.string.reminder_time),
+                    subtitle = "%02d:%02d".format(settings.reminderHour, settings.reminderMinute),
+                    modifier = Modifier.clickable(enabled = settings.reminderEnabled) { showTimePicker = true },
+                )
+                if (settings.reminderEnabled && !exactAlarms) {
+                    GroupDivider()
+                    SettingsRow(
+                        icon = R.drawable.ic_schedule,
+                        title = stringResource(R.string.exact_alarm_title),
+                        subtitle = stringResource(R.string.exact_alarm_desc),
+                        trailing = {
+                            TextButton(onClick = { ReminderScheduler.openExactAlarmSettings(context) }) {
+                                Text(stringResource(R.string.allow))
+                            }
+                        },
+                    )
+                }
+            }
+            if (settings.reminderEnabled && !notificationsEnabled) {
+                Spacer(Modifier.height(12.dp))
+                MoodCard(
+                    brush = SolidColor(MaterialTheme.colorScheme.errorContainer),
+                    contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 8.dp, bottom = 4.dp),
+                ) {
+                    Text(stringResource(R.string.notifications_blocked), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = enableNotifications, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.allow))
+                    }
+                }
+            }
+
+            SectionTitle(stringResource(R.string.section_privacy))
+            SettingsGroup {
+                SettingsRow(
+                    icon = R.drawable.ic_lock,
+                    title = stringResource(R.string.lock_title),
+                    subtitle = stringResource(if (lockAvailable) R.string.lock_desc else R.string.lock_unavailable),
+                    trailing = {
+                        Switch(
+                            checked = settings.biometricLock,
+                            enabled = lockAvailable || settings.biometricLock,
+                            onCheckedChange = { checked -> if (checked) onEnableLock() else onDisableLock() },
+                        )
+                    },
                 )
             }
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            SectionTitle("Confidentialité")
-            ListItem(
-                headlineContent = { Text("Verrouillage") },
-                supportingContent = {
-                    Text(
-                        if (lockAvailable) {
-                            "Empreinte, visage ou code du téléphone pour ouvrir l'app"
-                        } else {
-                            "Configure d'abord un code ou une empreinte dans les paramètres du téléphone"
+            SectionTitle(stringResource(R.string.section_language))
+            SettingsGroup {
+                val locale = currentLocale()
+                val language = locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    // Android 13+: per-app language, chosen in the system screen (English or French).
+                    SettingsRow(
+                        icon = R.drawable.ic_language,
+                        title = stringResource(R.string.language_title),
+                        subtitle = language,
+                        modifier = Modifier.clickable {
+                            val intent = Intent(AndroidSettings.ACTION_APP_LOCALE_SETTINGS, "package:${context.packageName}".toUri())
+                            context.startActivity(intent)
                         },
                     )
-                },
-                leadingContent = { Icon(painterResource(R.drawable.ic_lock), contentDescription = null) },
-                trailingContent = {
-                    Switch(
-                        checked = settings.biometricLock,
-                        enabled = lockAvailable || settings.biometricLock,
-                        onCheckedChange = { checked -> if (checked) onEnableLock() else onDisableLock() },
+                } else {
+                    SettingsRow(
+                        icon = R.drawable.ic_language,
+                        title = stringResource(R.string.language_title),
+                        subtitle = stringResource(R.string.language_follows_phone),
                     )
-                },
-            )
+                }
+            }
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            SectionTitle("Sauvegarde")
-            InfoCard(
-                "Sauvegarde automatique Google : tes données font partie de la sauvegarde Android de ton " +
-                    "compte Google et sont restaurées quand tu réinstalles l'app ou changes de téléphone. " +
-                    "Vérifie qu'elle est activée dans Paramètres > Google > Sauvegarde.",
-            )
-            ListItem(
-                headlineContent = { Text("Exporter vers Google Drive") },
-                supportingContent = {
-                    Text("Fichier JSON non chiffré : choisis Drive ou un dossier privé dans le sélecteur")
-                },
-                leadingContent = { Icon(painterResource(R.drawable.ic_backup), contentDescription = null) },
-                modifier = Modifier.clickable { exportLauncher.launch("moodtracker-${LocalDate.now()}.json") },
-            )
-            ListItem(
-                headlineContent = { Text("Restaurer une sauvegarde") },
-                supportingContent = { Text("Importe un fichier exporté depuis Drive ou le téléphone") },
-                leadingContent = {
-                    Icon(painterResource(R.drawable.ic_settings_backup_restore), contentDescription = null)
-                },
-                modifier = Modifier.clickable {
-                    importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                },
-            )
+            SectionTitle(stringResource(R.string.section_backup))
+            SettingsGroup {
+                SettingsRow(
+                    icon = R.drawable.ic_info,
+                    title = stringResource(R.string.section_backup),
+                    subtitle = stringResource(R.string.backup_info),
+                )
+                GroupDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_backup,
+                    title = stringResource(R.string.export_title),
+                    subtitle = stringResource(R.string.export_desc),
+                    modifier = Modifier.clickable { exportLauncher.launch("moodtracker-${LocalDate.now()}.json") },
+                )
+                GroupDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_settings_backup_restore,
+                    title = stringResource(R.string.import_title),
+                    subtitle = stringResource(R.string.import_desc),
+                    modifier = Modifier.clickable {
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                    },
+                )
+            }
         }
     }
 
@@ -211,61 +259,50 @@ fun SettingsScreen(
     pendingImport?.let { uri ->
         AlertDialog(
             onDismissRequest = { pendingImport = null },
-            title = { Text("Restaurer cette sauvegarde ?") },
-            text = {
-                Text(
-                    "Les jours présents dans le fichier remplaceront ceux de l'app. " +
-                        "Les autres jours ne sont pas modifiés.",
-                )
-            },
+            title = { Text(stringResource(R.string.import_confirm_title)) },
+            text = { Text(stringResource(R.string.import_confirm_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingImport = null
                     onImport(uri)
-                }) { Text("Restaurer") }
+                }) { Text(stringResource(R.string.restore)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingImport = null }) { Text("Annuler") }
+                TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
 }
 
+/** Height of the expanded One UI style title area. */
+val LargeTitleHeight = 200.dp
+
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    MoodCard(contentPadding = PaddingValues(vertical = 6.dp), content = content)
+}
+
+@Composable
+private fun SettingsRow(
+    @DrawableRes icon: Int,
+    title: String,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = subtitle?.let { { Text(it) } },
+        leadingContent = { Icon(painterResource(icon), contentDescription = null) },
+        trailingContent = trailing,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = modifier,
     )
 }
 
 @Composable
-private fun InfoCard(text: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(painterResource(R.drawable.ic_info), contentDescription = null)
-            Spacer(Modifier.width(12.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun WarningCard(text: String, action: String, onAction: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onAction, modifier = Modifier.align(Alignment.End)) { Text(action) }
-        }
-    }
+private fun GroupDivider() {
+    HorizontalDivider(Modifier.padding(start = 56.dp, end = 20.dp))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -279,9 +316,9 @@ private fun ReminderTimeDialog(
     val state = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Heure du rappel") },
+        title = { Text(stringResource(R.string.reminder_time)) },
         text = { TimePicker(state = state) },
-        confirmButton = { TextButton(onClick = { onConfirm(state.hour, state.minute) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        confirmButton = { TextButton(onClick = { onConfirm(state.hour, state.minute) }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

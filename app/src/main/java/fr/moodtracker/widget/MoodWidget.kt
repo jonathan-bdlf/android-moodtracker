@@ -1,9 +1,12 @@
 package fr.moodtracker.widget
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -12,6 +15,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
@@ -39,12 +43,14 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import fr.moodtracker.MainActivity
+import fr.moodtracker.R
 import fr.moodtracker.container
 import fr.moodtracker.data.Mood
 import fr.moodtracker.data.MoodEntry
 import fr.moodtracker.data.moodOrNull
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 
 /** Home-screen widget: five faces, one tap sets today's mood. Uses the wallpaper colours on Android 12+. */
 class MoodWidget : GlanceAppWidget() {
@@ -66,8 +72,8 @@ class MoodWidget : GlanceAppWidget() {
     }
 }
 
-/** What the widget shows: a title and the face to highlight. */
-internal data class WidgetDisplay(val title: String, val highlighted: Mood?)
+/** What the widget shows: a title (string resource) and the face to highlight. */
+internal data class WidgetDisplay(@param:StringRes val titleRes: Int, val highlighted: Mood?)
 
 /**
  * With the app lock on, the widget never reveals today's mood (anyone can see a home screen);
@@ -76,27 +82,43 @@ internal data class WidgetDisplay(val title: String, val highlighted: Mood?)
 internal fun widgetDisplay(entry: MoodEntry?, locked: Boolean): WidgetDisplay {
     val mood = entry?.moodOrNull
     return when {
-        mood == null -> WidgetDisplay("Comment ça va aujourd'hui ?", null)
-        locked -> WidgetDisplay("Journée notée", null)
-        else -> WidgetDisplay("Aujourd'hui : ${mood.label.lowercase()}", mood)
+        mood == null -> WidgetDisplay(R.string.widget_prompt, null)
+        locked -> WidgetDisplay(R.string.widget_logged_locked, null)
+        else -> WidgetDisplay(R.string.widget_today_mood, mood)
     }
 }
 
 @Composable
 private fun WidgetContent(display: WidgetDisplay) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
     val selected = display.highlighted
+    val title = if (selected != null) {
+        context.getString(display.titleRes, context.getString(selected.labelRes).lowercase(locale))
+    } else {
+        context.getString(display.titleRes)
+    }
+    // Tinted with today's mood when it may be shown, like the Today card in the app.
+    val background = if (selected != null) {
+        DayNightColorProvider(
+            day = selected.color.copy(alpha = 0.30f).compositeOver(Color(0xFFFDF8FD)),
+            night = selected.color.copy(alpha = 0.34f).compositeOver(Color(0xFF1D1B20)),
+        )
+    } else {
+        GlanceTheme.colors.widgetBackground
+    }
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
-            .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(24.dp)
+            .background(background)
+            .cornerRadius(26.dp)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = display.title,
+            text = title,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
                 fontSize = 14.sp,
@@ -126,7 +148,7 @@ private fun WidgetContent(display: WidgetDisplay) {
                 ) {
                     Image(
                         provider = ImageProvider(if (isSelected) mood.iconFilled else mood.icon),
-                        contentDescription = mood.label,
+                        contentDescription = context.getString(mood.labelRes),
                         modifier = GlanceModifier.size(if (isSelected) 40.dp else 34.dp),
                         colorFilter = ColorFilter.tint(
                             if (selected == null || isSelected) ColorProvider(mood.color)

@@ -21,10 +21,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.moodtracker.R
+import fr.moodtracker.ui.theme.MoodThemeValues
 
 /** Shown instead of the app while it is locked. The system prompt opens once, then on demand. */
 @Composable
@@ -37,7 +39,7 @@ fun LockScreen(onUnlock: () -> Unit) {
         }
         onPauseOrDispose { }
     }
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = MoodThemeValues.surfaces.background) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -53,13 +55,13 @@ fun LockScreen(onUnlock: () -> Unit) {
             )
             Spacer(Modifier.height(24.dp))
             Text(
-                text = "Moodtracker est verrouillé",
+                text = stringResource(R.string.lock_screen_title),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Déverrouille pour accéder à ton journal.",
+                text = stringResource(R.string.lock_screen_text),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -68,7 +70,7 @@ fun LockScreen(onUnlock: () -> Unit) {
             FilledTonalButton(onClick = onUnlock) {
                 Icon(painterResource(R.drawable.ic_fingerprint), contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Déverrouiller")
+                Text(stringResource(R.string.unlock))
             }
         }
     }
