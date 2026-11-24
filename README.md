@@ -34,6 +34,10 @@ No ads, no account, no tracking: the app does not even have the Internet permiss
 - No Internet permission, no analytics, no ads, no account.
 - Data only leaves the device through Android's own Google backup (end-to-end encrypted on Android 9+ with a screen lock) or a file you export yourself. Exported files are plain JSON: keep them somewhere private.
 
+## Reminder not showing up?
+
+Some phones (Samsung One UI in particular) freeze or stop apps in the background when their battery mode is "Optimized", which can swallow the evening reminder. In the app, **Settings** shows the next reminder, what happened to the last one (sent, or skipped and why), a button to send a test notification, and a shortcut to the app's battery settings: choose **Unrestricted** for Moodtracker.
+
 ## Build
 
 Requirements: Android Studio (it ships the JDK and the Android SDK). Keep the project on a local disk.

@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -16,11 +18,24 @@ import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
+/** What happened the last time the daily reminder alarm fired (shown in Settings for diagnosis). */
+enum class ReminderOutcome {
+    SENT,
+    SKIPPED_DAY_LOGGED,
+    SKIPPED_NOTIFICATIONS_OFF;
+
+    companion object {
+        fun fromName(name: String?): ReminderOutcome? = entries.firstOrNull { it.name == name }
+    }
+}
+
 data class Settings(
     val reminderEnabled: Boolean = true,
     val reminderHour: Int = 20,
     val reminderMinute: Int = 0,
     val biometricLock: Boolean = false,
+    val lastReminderAt: Long? = null,
+    val lastReminderOutcome: ReminderOutcome? = null,
 )
 
 class SettingsRepository(context: Context) {
@@ -31,6 +46,8 @@ class SettingsRepository(context: Context) {
         val ReminderHour = intPreferencesKey("reminder_hour")
         val ReminderMinute = intPreferencesKey("reminder_minute")
         val BiometricLock = booleanPreferencesKey("biometric_lock")
+        val LastReminderAt = longPreferencesKey("last_reminder_at")
+        val LastReminderOutcome = stringPreferencesKey("last_reminder_outcome")
     }
 
     val settings: Flow<Settings> = store.data
@@ -42,6 +59,8 @@ class SettingsRepository(context: Context) {
                 reminderHour = prefs[Keys.ReminderHour] ?: defaults.reminderHour,
                 reminderMinute = prefs[Keys.ReminderMinute] ?: defaults.reminderMinute,
                 biometricLock = prefs[Keys.BiometricLock] ?: defaults.biometricLock,
+                lastReminderAt = prefs[Keys.LastReminderAt],
+                lastReminderOutcome = ReminderOutcome.fromName(prefs[Keys.LastReminderOutcome]),
             )
         }
 
@@ -57,5 +76,12 @@ class SettingsRepository(context: Context) {
 
     suspend fun setBiometricLock(enabled: Boolean) {
         store.edit { it[Keys.BiometricLock] = enabled }
+    }
+
+    suspend fun recordReminder(atMillis: Long, outcome: ReminderOutcome) {
+        store.edit { prefs ->
+            prefs[Keys.LastReminderAt] = atMillis
+            prefs[Keys.LastReminderOutcome] = outcome.name
+        }
     }
 }

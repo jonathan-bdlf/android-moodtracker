@@ -38,6 +38,22 @@ class ReminderSchedulerTest {
     }
 
     @Test
+    fun `next reminder is today before the time and tomorrow after it`() {
+        assertEquals(true, ReminderScheduler.nextReminderIsToday(22, 30, at("2026-11-24T13:20")))
+        assertEquals(false, ReminderScheduler.nextReminderIsToday(13, 22, at("2026-11-24T13:22")))
+        assertEquals(false, ReminderScheduler.nextReminderIsToday(8, 0, at("2026-11-24T23:59")))
+    }
+
+    @Test
+    fun `stored reminder outcomes round-trip and unknown values are ignored`() {
+        fr.moodtracker.data.ReminderOutcome.entries.forEach {
+            assertEquals(it, fr.moodtracker.data.ReminderOutcome.fromName(it.name))
+        }
+        assertEquals(null, fr.moodtracker.data.ReminderOutcome.fromName("SOMETHING_ELSE"))
+        assertEquals(null, fr.moodtracker.data.ReminderOutcome.fromName(null))
+    }
+
+    @Test
     fun `minutes are honoured`() {
         assertEquals(at("2026-11-17T07:45"), trigger(7, 45, "2026-11-17T07:44"))
     }

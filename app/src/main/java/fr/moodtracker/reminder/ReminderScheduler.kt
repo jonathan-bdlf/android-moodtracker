@@ -9,6 +9,7 @@ import android.provider.Settings as AndroidSettings
 import androidx.core.net.toUri
 import fr.moodtracker.container
 import fr.moodtracker.data.Settings
+import java.time.Instant
 import java.time.ZonedDateTime
 
 /**
@@ -62,4 +63,8 @@ object ReminderScheduler {
         if (!trigger.isAfter(now)) trigger = trigger.plusDays(1)
         return trigger.toInstant().toEpochMilli()
     }
+
+    /** Whether the next reminder is later today (otherwise it is tomorrow). */
+    fun nextReminderIsToday(hour: Int, minute: Int, now: ZonedDateTime = ZonedDateTime.now()): Boolean =
+        Instant.ofEpochMilli(nextTrigger(hour, minute, now)).atZone(now.zone).toLocalDate() == now.toLocalDate()
 }

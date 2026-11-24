@@ -5,25 +5,26 @@ import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import fr.moodtracker.container
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
-/** Fired by the daily alarm: notifies only if today has not been logged yet, then re-arms. */
+/**
+ * Longest time spent in a receiver. The work takes well under a second; the cap keeps the receiver far
+ * below the system's broadcast time limit even if the database is slow to open.
+ */
+private const val RECEIVER_BUDGET_MS = 8_000L
+
+/**
+ * Fired by the daily alarm. The job runs to completion before onReceive returns, while the system still
+ * treats the process as handling a broadcast. Handing it to a background coroutine (goAsync) left a gap
+ * after onReceive returned in which an aggressive battery manager could freeze or stop a process started
+ * just for this alarm, so the notification was never posted (observed on One UI 9, battery "Optimized").
+ */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                if (context.container.moods.get(LocalDate.now()) == null) {
-                    Notifications.showReminder(context)
-                }
-                ReminderScheduler.reschedule(context)
-            } finally {
-                pending.finish()
-            }
+        runBlocking(Dispatchers.IO) {
+            withTimeoutOrNull(RECEIVER_BUDGET_MS) { ReminderWork.fire(context) }
         }
     }
 }
@@ -32,13 +33,8 @@ class ReminderReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in HANDLED_ACTIONS) return
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                ReminderScheduler.reschedule(context)
-            } finally {
-                pending.finish()
-            }
+        runBlocking(Dispatchers.IO) {
+            withTimeoutOrNull(RECEIVER_BUDGET_MS) { ReminderScheduler.reschedule(context) }
         }
     }
 

@@ -55,7 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.moodtracker.R
+import fr.moodtracker.data.ReminderOutcome
 import fr.moodtracker.data.Settings
+import fr.moodtracker.reminder.BatteryRestrictions
+import fr.moodtracker.reminder.Notifications
 import fr.moodtracker.reminder.ReminderScheduler
 import fr.moodtracker.security.BiometricLock
 import fr.moodtracker.ui.components.MoodCard
@@ -63,8 +66,12 @@ import fr.moodtracker.ui.components.SectionTitle
 import fr.moodtracker.ui.components.rememberEnableNotifications
 import fr.moodtracker.ui.components.rememberNotificationsEnabled
 import fr.moodtracker.ui.currentLocale
+import fr.moodtracker.ui.formatShort
 import fr.moodtracker.ui.theme.MoodThemeValues
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,8 +93,13 @@ fun SettingsScreen(
     val lockAvailable = remember { BiometricLock.isAvailable(context) }
     // Refreshed on resume: the user comes back from the system "Alarms & reminders" screen.
     var exactAlarms by remember { mutableStateOf(ReminderScheduler.canScheduleExact(context)) }
+    // Same for the battery mode (app settings) and the "next reminder" day, which depends on the time.
+    var unrestricted by remember { mutableStateOf(BatteryRestrictions.isUnrestricted(context)) }
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
     LifecycleResumeEffect(Unit) {
         exactAlarms = ReminderScheduler.canScheduleExact(context)
+        unrestricted = BatteryRestrictions.isUnrestricted(context)
+        now = ZonedDateTime.now()
         onPauseOrDispose { }
     }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
@@ -162,6 +174,46 @@ fun SettingsScreen(
                             }
                         },
                     )
+                }
+                if (settings.reminderEnabled) {
+                    GroupDivider()
+                    SettingsRow(
+                        icon = R.drawable.ic_schedule,
+                        title = stringResource(R.string.next_reminder),
+                        subtitle = nextReminderText(settings, now),
+                    )
+                }
+                GroupDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_info,
+                    title = stringResource(R.string.last_reminder),
+                    subtitle = lastReminderText(settings),
+                )
+                GroupDivider()
+                SettingsRow(
+                    icon = R.drawable.ic_notifications,
+                    title = stringResource(R.string.test_notification),
+                    subtitle = stringResource(R.string.test_notification_desc),
+                    modifier = Modifier.clickable {
+                        if (Notifications.areEnabled(context)) Notifications.showReminder(context) else enableNotifications()
+                    },
+                )
+            }
+            if (settings.reminderEnabled && !unrestricted) {
+                Spacer(Modifier.height(12.dp))
+                MoodCard(
+                    brush = SolidColor(MaterialTheme.colorScheme.tertiaryContainer),
+                    contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 8.dp, bottom = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.battery_optimized_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                    TextButton(
+                        onClick = { BatteryRestrictions.openAppSettings(context) },
+                        modifier = Modifier.align(Alignment.End),
+                    ) { Text(stringResource(R.string.battery_open_settings)) }
                 }
             }
             if (settings.reminderEnabled && !notificationsEnabled) {
@@ -272,6 +324,35 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+@Composable
+private fun nextReminderText(settings: Settings, now: ZonedDateTime): String {
+    val time = "%02d:%02d".format(settings.reminderHour, settings.reminderMinute)
+    val today = ReminderScheduler.nextReminderIsToday(settings.reminderHour, settings.reminderMinute, now)
+    return stringResource(if (today) R.string.next_reminder_today else R.string.next_reminder_tomorrow, time)
+}
+
+/** "Mon, Nov 23 at 22:30: sent" - what happened the last time the alarm fired. */
+@Composable
+private fun lastReminderText(settings: Settings): String {
+    val at = settings.lastReminderAt
+    val outcome = settings.lastReminderOutcome
+    if (at == null || outcome == null) return stringResource(R.string.last_reminder_never)
+    val dateTime = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
+    val outcomeText = stringResource(
+        when (outcome) {
+            ReminderOutcome.SENT -> R.string.reminder_outcome_sent
+            ReminderOutcome.SKIPPED_DAY_LOGGED -> R.string.reminder_outcome_skipped_logged
+            ReminderOutcome.SKIPPED_NOTIFICATIONS_OFF -> R.string.reminder_outcome_skipped_notifications
+        },
+    )
+    return stringResource(
+        R.string.last_reminder_value,
+        dateTime.toLocalDate().formatShort(currentLocale()),
+        "%02d:%02d".format(dateTime.hour, dateTime.minute),
+        outcomeText,
+    )
 }
 
 /** Height of the expanded One UI style title area. */
