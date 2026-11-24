@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.time.DayOfWeek
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -36,7 +37,12 @@ data class Settings(
     val biometricLock: Boolean = false,
     val lastReminderAt: Long? = null,
     val lastReminderOutcome: ReminderOutcome? = null,
+    /** First day of the calendar week chosen in Settings; null follows the app's language. */
+    val weekStart: DayOfWeek? = null,
 )
+
+/** Week starts the user can pick in Settings. */
+val WeekStartChoices = listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY)
 
 class SettingsRepository(context: Context) {
     private val store = context.applicationContext.dataStore
@@ -48,6 +54,7 @@ class SettingsRepository(context: Context) {
         val BiometricLock = booleanPreferencesKey("biometric_lock")
         val LastReminderAt = longPreferencesKey("last_reminder_at")
         val LastReminderOutcome = stringPreferencesKey("last_reminder_outcome")
+        val WeekStart = stringPreferencesKey("week_start")
     }
 
     val settings: Flow<Settings> = store.data
@@ -61,6 +68,7 @@ class SettingsRepository(context: Context) {
                 biometricLock = prefs[Keys.BiometricLock] ?: defaults.biometricLock,
                 lastReminderAt = prefs[Keys.LastReminderAt],
                 lastReminderOutcome = ReminderOutcome.fromName(prefs[Keys.LastReminderOutcome]),
+                weekStart = WeekStartChoices.firstOrNull { it.name == prefs[Keys.WeekStart] },
             )
         }
 
@@ -76,6 +84,11 @@ class SettingsRepository(context: Context) {
 
     suspend fun setBiometricLock(enabled: Boolean) {
         store.edit { it[Keys.BiometricLock] = enabled }
+    }
+
+    suspend fun setWeekStart(day: DayOfWeek) {
+        require(day in WeekStartChoices) { "Unsupported week start: $day" }
+        store.edit { it[Keys.WeekStart] = day.name }
     }
 
     suspend fun recordReminder(atMillis: Long, outcome: ReminderOutcome) {

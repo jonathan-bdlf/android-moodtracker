@@ -51,11 +51,12 @@ fun LocalDate.relativeLabel(today: LocalDate): RelativeDay = when (this) {
 /** First day of the week for the locale: Monday in France, Sunday in the US. */
 fun firstDayOfWeek(locale: Locale): DayOfWeek = WeekFields.of(locale).firstDayOfWeek
 
-/** One-letter weekday names, in calendar order for the locale ("L M M J V S D", "S M T W T F S"). */
-fun weekdayInitials(locale: Locale): List<String> {
-    val first = firstDayOfWeek(locale)
-    return (0L until 7L).map { first.plus(it).getDisplayName(TextStyle.NARROW, locale).uppercase(locale) }
-}
+/** The week start chosen in Settings, or the language's usual one when none was chosen. */
+fun effectiveWeekStart(choice: DayOfWeek?, locale: Locale): DayOfWeek = choice ?: firstDayOfWeek(locale)
+
+/** One-letter weekday names in calendar order, starting on [firstDay] ("L M M J V S D", "S M T W T F S"). */
+fun weekdayInitials(locale: Locale, firstDay: DayOfWeek = firstDayOfWeek(locale)): List<String> =
+    (0L until 7L).map { firstDay.plus(it).getDisplayName(TextStyle.NARROW, locale).uppercase(locale) }
 
 /** One-letter month names, January to December. */
 fun monthInitials(locale: Locale): List<String> =

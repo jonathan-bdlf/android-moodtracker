@@ -64,7 +64,7 @@ import fr.moodtracker.ui.components.SectionTitle
 import fr.moodtracker.ui.components.groupItemShape
 import fr.moodtracker.ui.currentLocale
 import fr.moodtracker.ui.dayIndexInWeek
-import fr.moodtracker.ui.firstDayOfWeek
+import fr.moodtracker.ui.effectiveWeekStart
 import fr.moodtracker.ui.formatLong
 import fr.moodtracker.ui.formatMonth
 import fr.moodtracker.ui.formatShort
@@ -82,9 +82,10 @@ fun CalendarScreen(
     entries: Map<Long, MoodEntry>,
     contentPadding: PaddingValues,
     onDayClick: (LocalDate) -> Unit,
+    weekStart: DayOfWeek? = null,
 ) {
     val locale = currentLocale()
-    val firstDay = firstDayOfWeek(locale)
+    val firstDay = effectiveWeekStart(weekStart, locale)
     val currentMonth = YearMonth.from(today)
     var month by rememberSaveable { mutableStateOf(currentMonth) }
     val monthEntries = remember(entries, month) {
@@ -119,7 +120,7 @@ fun CalendarScreen(
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    weekdayInitials(locale).forEach { initial ->
+                    weekdayInitials(locale, firstDay).forEach { initial ->
                         Text(
                             text = initial,
                             style = MaterialTheme.typography.labelMedium,

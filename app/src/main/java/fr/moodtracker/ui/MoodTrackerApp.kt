@@ -104,6 +104,7 @@ fun MoodTrackerApp(
             onReminderTimeChange = viewModel::setReminderTime,
             onEnableLock = onEnableLock,
             onDisableLock = viewModel::disableBiometricLock,
+            onWeekStartChange = viewModel::setWeekStart,
             onExport = viewModel::exportTo,
             onImport = viewModel::importFrom,
         )
@@ -168,6 +169,7 @@ fun MoodTrackerApp(
                             entries = loaded,
                             contentPadding = innerPadding,
                             onDayClick = { day -> editingDay = day.toEpochDay() },
+                            weekStart = settings.weekStart,
                         )
                         Tab.Stats -> StatsScreen(
                             today = today,

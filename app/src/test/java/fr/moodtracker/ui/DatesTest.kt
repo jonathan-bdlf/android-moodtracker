@@ -59,6 +59,20 @@ class DatesTest {
     }
 
     @Test
+    fun `week start chosen in settings overrides the language`() {
+        assertEquals(DayOfWeek.MONDAY, effectiveWeekStart(null, fr))
+        assertEquals(DayOfWeek.SUNDAY, effectiveWeekStart(null, us))
+        assertEquals(DayOfWeek.SUNDAY, effectiveWeekStart(DayOfWeek.SUNDAY, fr))
+        assertEquals(DayOfWeek.MONDAY, effectiveWeekStart(DayOfWeek.MONDAY, us))
+    }
+
+    @Test
+    fun `weekday initials follow the chosen first day`() {
+        assertEquals(listOf("D", "L", "M", "M", "J", "V", "S"), weekdayInitials(fr, DayOfWeek.SUNDAY))
+        assertEquals(listOf("M", "T", "W", "T", "F", "S", "S"), weekdayInitials(us, DayOfWeek.MONDAY))
+    }
+
+    @Test
     fun `calendar column of a day depends on the first day of the week`() {
         val sundayFirstOfNovember = LocalDate.of(2026, 11, 1)
         assertEquals(6, dayIndexInWeek(sundayFirstOfNovember, DayOfWeek.MONDAY))

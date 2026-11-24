@@ -15,7 +15,7 @@ No ads, no account, no tracking: the app does not even have the Internet permiss
 ## Features
 
 - **Five moods**: very bad, bad, meh, good, very good, plus an optional note for the day.
-- **Calendar** coloured by mood; tap any past day to fill it in or edit it.
+- **Calendar** coloured by mood; tap any past day to fill it in or edit it. The week can start on Monday or Sunday.
 - **Statistics**: days logged, average mood, current and best streak, breakdown, and a "year in pixels".
 - **Daily reminder** at the time you choose, only if the day is not logged yet.
 - **Home-screen widget**: log today's mood in one tap.
@@ -36,7 +36,7 @@ No ads, no account, no tracking: the app does not even have the Internet permiss
 
 ## Reminder not showing up?
 
-Some phones (Samsung One UI in particular) freeze or stop apps in the background when their battery mode is "Optimized", which can swallow the evening reminder. In the app, **Settings** shows the next reminder, what happened to the last one (sent, or skipped and why), a button to send a test notification, and a shortcut to the app's battery settings: choose **Unrestricted** for Moodtracker.
+Some phones (Samsung One UI in particular) freeze or stop apps in the background when their battery mode is "Optimized", which can swallow the evening reminder. In the app, **Settings** shows when the next reminder is due and, if the app is battery-optimized, a shortcut to its battery settings: choose **Unrestricted** for Moodtracker.
 
 ## Build
 

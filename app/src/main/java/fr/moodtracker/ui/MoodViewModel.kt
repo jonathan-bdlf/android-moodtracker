@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
@@ -74,6 +75,10 @@ class MoodViewModel(application: Application) : AndroidViewModel(application) {
             container.settings.setReminder(updated.reminderEnabled, updated.reminderHour, updated.reminderMinute)
             ReminderScheduler.schedule(getApplication(), updated)
         }
+    }
+
+    fun setWeekStart(day: DayOfWeek) {
+        viewModelScope.launch { container.settings.setWeekStart(day) }
     }
 
     fun disableBiometricLock() {
