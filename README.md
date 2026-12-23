@@ -28,6 +28,12 @@ No ads, no account, no tracking: the app does not even have the Internet permiss
   <img src="docs/screenshots/widget.png" width="200" alt="Home-screen widget">
 </p>
 
+## Install
+
+Download the APK from the [Releases](https://github.com/jonathan-bdlf/android-moodtracker/releases) page and open it on your phone.
+
+On Samsung phones, **Auto Blocker** prevents installing apps from outside the official stores: turn it off temporarily (**Settings > Security and privacy > Auto Blocker**), install the app, then turn it back on.
+
 ## Privacy
 
 - Everything stays on your phone, in the app's private storage.
@@ -46,7 +52,14 @@ Requirements: Android Studio (it ships the JDK and the Android SDK). Keep the pr
 ./gradlew assembleRelease
 ```
 
-The APK is written to `app/build/outputs/apk/release/`. It is signed with your local debug key, which is fine for your own devices; configure a real signing key in `app/build.gradle.kts` before distributing it.
+The APK is written to `app/build/outputs/apk/release/`. By default it is signed with your local debug key, which is fine for your own devices. Before distributing it, sign it with your own key by creating an untracked `keystore.properties` at the project root:
+
+```properties
+storeFile=C:/path/to/your.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
 
 Minimum Android version: 8.0 (API 26). Built with Kotlin, Jetpack Compose and Material 3, Room, DataStore, Jetpack Glance and AndroidX Biometric.
 
