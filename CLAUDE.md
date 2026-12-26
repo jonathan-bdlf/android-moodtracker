@@ -36,7 +36,15 @@ Run the whole suite after every change to the app, not only the tests that seem 
 - Report the real results. If something fails or could not be run, say so.
 - Run instrumented tests on an emulator only, never on the user's phone: the run uninstalls the app, which erases its data. If several devices are connected, set `ANDROID_SERIAL` to the emulator. Start the emulator with `-read-only -no-snapshot` so the run leaves its saved data untouched.
 - If `java` is not found, point `JAVA_HOME` to the `jbr` folder of Android Studio.
-- Keep the test counts in `README.md` up to date.
+
+## README: required for every update
+
+Update `README.md` in the same change as the app, before committing or releasing. An update is not done without it.
+
+- Describe every new feature in "Features", and update the introduction, "Privacy" and any other section it affects. Remove what is no longer true.
+- Retake every screenshot in `docs/screenshots/` that no longer matches the app, and add one for each new visible feature. Look at the images before committing them.
+- Screenshots: emulator only, sample data only (never the user's entries), English, light theme, 1080 x 2400, clean status bar at 9:41.
+- Keep the test counts up to date.
 
 ## User data
 

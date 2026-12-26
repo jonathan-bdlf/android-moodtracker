@@ -1,12 +1,12 @@
 # Moodtracker
 
 **A simple, free, ad-free mood tracker for Android.**
-Log how you feel each day, look at your stats and a beautiful colour calendar. That's it.
+Log how you feel each day, look at your stats and a beautiful colour calendar. If you want, see your sleep, steps and exercise next to your mood. That's it.
 
 No ads, no account, no tracking: the app does not even have the Internet permission.
 
 <p align="center">
-  <img src="docs/screenshots/today.png" width="200" alt="Today: pick a mood and write a note">
+  <img src="docs/screenshots/today.png" width="200" alt="Today: mood, note, sleep, steps and exercise">
   <img src="docs/screenshots/calendar.png" width="200" alt="Calendar coloured by mood">
   <img src="docs/screenshots/stats.png" width="200" alt="Statistics">
   <img src="docs/screenshots/year.png" width="200" alt="Year in pixels">
@@ -17,7 +17,7 @@ No ads, no account, no tracking: the app does not even have the Internet permiss
 - **Five moods**: very bad, bad, meh, good, very good, plus an optional note for the day.
 - **Calendar** coloured by mood; tap any past day to fill it in or edit it. The week can start on Monday or Sunday.
 - **Statistics**: days logged, average mood, current and best streak, breakdown, and a "year in pixels".
-- **Health data** (optional, off by default): sleep, steps and exercise from Health Connect next to your mood, on the days you have logged.
+- **Health data** (optional, off by default): sleep, steps and exercise from Health Connect next to your mood, on the days you have logged. Turn it on in **Settings > Health**. If your phone and a watch app both count your steps, the higher count is shown.
 - **Daily reminder** at the time you choose, only if the day is not logged yet.
 - **Home-screen widget**: log today's mood in one tap.
 - **App lock** with fingerprint, face or your phone PIN.
@@ -26,6 +26,8 @@ No ads, no account, no tracking: the app does not even have the Internet permiss
 - **Material You** colours from your wallpaper, with a One UI inspired layout.
 
 <p align="center">
+  <img src="docs/screenshots/health.png" width="200" alt="A past day with its sleep, steps and exercise">
+  <img src="docs/screenshots/settings.png" width="200" alt="Settings: daily reminder and health data">
   <img src="docs/screenshots/widget.png" width="200" alt="Home-screen widget">
 </p>
 
