@@ -66,8 +66,8 @@ Minimum Android version: 8.0 (API 26). Built with Kotlin, Jetpack Compose and Ma
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest          # 28 JVM tests
-./gradlew connectedDebugAndroidTest  # 37 tests on a device or emulator
+./gradlew testDebugUnitTest          # 32 JVM tests
+./gradlew connectedDebugAndroidTest  # 43 tests on a device or emulator
 ```
 
 They cover statistics and streaks, reminder scheduling (including daylight saving changes), dates in both languages, the database, the backup format (invalid, oversized or crafted files), the Compose UI, language switching and a full Today, Calendar and Stats flow.
