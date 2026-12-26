@@ -55,18 +55,22 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.moodtracker.R
 import fr.moodtracker.data.Settings
 import fr.moodtracker.data.WeekStartChoices
-import fr.moodtracker.reminder.BatteryRestrictions
+import fr.moodtracker.health.HealthConnect
 import fr.moodtracker.reminder.ReminderScheduler
 import fr.moodtracker.security.BiometricLock
 import fr.moodtracker.ui.components.MoodCard
 import fr.moodtracker.ui.components.SectionTitle
+import fr.moodtracker.ui.components.rememberEnableHealth
 import fr.moodtracker.ui.components.rememberEnableNotifications
+import fr.moodtracker.ui.components.rememberHealthAccess
 import fr.moodtracker.ui.components.rememberNotificationsEnabled
 import fr.moodtracker.ui.currentLocale
 import fr.moodtracker.ui.effectiveWeekStart
@@ -87,6 +91,7 @@ fun SettingsScreen(
     onEnableLock: () -> Unit,
     onDisableLock: () -> Unit,
     onWeekStartChange: (DayOfWeek) -> Unit,
+    onShowHealthChange: (Boolean) -> Unit,
     onExport: (Uri) -> Unit,
     onImport: (Uri) -> Unit,
 ) {
@@ -94,16 +99,19 @@ fun SettingsScreen(
     val background = MoodThemeValues.surfaces.background
     val notificationsEnabled = rememberNotificationsEnabled()
     val enableNotifications = rememberEnableNotifications(onEnabled = { onReminderEnabledChange(true) })
+    val healthAccess = rememberHealthAccess()
+    val enableHealth = rememberEnableHealth(onEnabled = { onShowHealthChange(true) })
     val lockAvailable = remember { BiometricLock.isAvailable(context) }
     // Refreshed on resume: the user comes back from the system "Alarms & reminders" screen.
     var exactAlarms by remember { mutableStateOf(ReminderScheduler.canScheduleExact(context)) }
-    // Same for the battery mode (app settings) and the "next reminder" day, which depends on the time.
-    var unrestricted by remember { mutableStateOf(BatteryRestrictions.isUnrestricted(context)) }
+    // Health Connect can be installed or updated meanwhile (Android 13 and lower).
+    var healthAvailable by remember { mutableStateOf(HealthConnect.isAvailable(context)) }
+    // Same for the "next reminder" day, which depends on the time.
     var now by remember { mutableStateOf(ZonedDateTime.now()) }
     LifecycleResumeEffect(Unit) {
         exactAlarms = ReminderScheduler.canScheduleExact(context)
-        unrestricted = BatteryRestrictions.isUnrestricted(context)
         now = ZonedDateTime.now()
+        healthAvailable = HealthConnect.isAvailable(context)
         onPauseOrDispose { }
     }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
@@ -188,23 +196,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (settings.reminderEnabled && !unrestricted) {
-                Spacer(Modifier.height(12.dp))
-                MoodCard(
-                    brush = SolidColor(MaterialTheme.colorScheme.tertiaryContainer),
-                    contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 8.dp, bottom = 4.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.battery_optimized_text),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                    TextButton(
-                        onClick = { BatteryRestrictions.openAppSettings(context) },
-                        modifier = Modifier.align(Alignment.End),
-                    ) { Text(stringResource(R.string.battery_open_settings)) }
-                }
-            }
             if (settings.reminderEnabled && !notificationsEnabled) {
                 Spacer(Modifier.height(12.dp))
                 MoodCard(
@@ -215,6 +206,34 @@ fun SettingsScreen(
                     TextButton(onClick = enableNotifications, modifier = Modifier.align(Alignment.End)) {
                         Text(stringResource(R.string.allow))
                     }
+                }
+            }
+
+            SectionTitle(stringResource(R.string.section_health))
+            SettingsGroup {
+                val title = stringResource(R.string.health_switch)
+                SettingsRow(
+                    icon = R.drawable.ic_exercise,
+                    title = title,
+                    subtitle = stringResource(if (healthAvailable) R.string.health_switch_desc else R.string.health_unavailable),
+                    trailing = {
+                        Switch(
+                            // Off when access was revoked in Health Connect, so turning it on asks again.
+                            checked = settings.showHealth && healthAccess,
+                            enabled = healthAvailable,
+                            onCheckedChange = { checked -> if (checked) enableHealth() else onShowHealthChange(false) },
+                            modifier = Modifier.semantics { contentDescription = title },
+                        )
+                    },
+                )
+                if (healthAvailable) {
+                    GroupDivider()
+                    SettingsRow(
+                        icon = R.drawable.ic_lock,
+                        title = stringResource(R.string.health_permissions),
+                        subtitle = stringResource(R.string.health_permissions_desc),
+                        modifier = Modifier.clickable { HealthConnect.open(context) },
+                    )
                 }
             }
 

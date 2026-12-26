@@ -1,10 +1,6 @@
 package fr.moodtracker.reminder
 
 import android.content.Context
-import android.content.Intent
-import android.os.PowerManager
-import android.provider.Settings
-import androidx.core.net.toUri
 import fr.moodtracker.container
 import fr.moodtracker.data.ReminderOutcome
 import java.time.ZonedDateTime
@@ -28,21 +24,5 @@ object ReminderWork {
         ReminderScheduler.reschedule(context)
         container.settings.recordReminder(now.toInstant().toEpochMilli(), outcome)
         return outcome
-    }
-}
-
-/**
- * Battery restrictions. Phones such as Samsung (One UI) in the default "Optimized" battery mode may freeze
- * or stop an app in the background, which can swallow the reminder; "Unrestricted" exempts the app.
- */
-object BatteryRestrictions {
-    fun isUnrestricted(context: Context): Boolean =
-        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
-
-    /** App info screen, where One UI and stock Android show the app's Battery setting. */
-    fun openAppSettings(context: Context) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
     }
 }

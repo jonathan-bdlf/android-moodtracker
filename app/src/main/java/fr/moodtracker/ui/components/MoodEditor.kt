@@ -40,6 +40,7 @@ import fr.moodtracker.data.MAX_NOTE_LENGTH
 import fr.moodtracker.data.Mood
 import fr.moodtracker.data.MoodEntry
 import fr.moodtracker.data.moodOrNull
+import fr.moodtracker.health.HealthDay
 import fr.moodtracker.ui.RelativeDay
 import fr.moodtracker.ui.currentLocale
 import fr.moodtracker.ui.formatLong
@@ -50,6 +51,7 @@ import java.time.LocalDate
 
 /**
  * Mood + note form for one day. Used on the Today tab and in the calendar's bottom sheet.
+ * [health] is shown once the day is logged.
  * [onSelectionChange] reports the mood currently picked (saved or not), to tint the card around it.
  */
 @Composable
@@ -58,6 +60,7 @@ fun MoodEditor(
     onSave: (Mood, String) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    health: HealthDay? = null,
     onSelectionChange: (Mood?) -> Unit = {},
 ) {
     val savedMood = entry?.moodOrNull
@@ -96,6 +99,9 @@ fun MoodEditor(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
+        }
+        if (entry != null && health != null) {
+            HealthSummary(health, Modifier.padding(top = 12.dp))
         }
         Spacer(Modifier.height(16.dp))
         Row(
@@ -154,6 +160,7 @@ fun DayEditorSheet(
     date: LocalDate,
     today: LocalDate,
     entry: MoodEntry?,
+    health: HealthDay?,
     onSave: (Mood, String) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -193,6 +200,7 @@ fun DayEditorSheet(
                 entry = entry,
                 onSave = { mood, note -> closeAfter { onSave(mood, note) } },
                 onDelete = { closeAfter(onDelete) },
+                health = health,
                 onSelectionChange = { preview = it },
             )
         }

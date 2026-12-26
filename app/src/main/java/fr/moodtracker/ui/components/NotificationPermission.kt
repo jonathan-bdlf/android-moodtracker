@@ -46,9 +46,8 @@ fun rememberEnableNotifications(onEnabled: () -> Unit = {}): () -> Unit {
         if (granted) {
             currentOnEnabled()
         } else {
-            val activity = context.findActivity()
-            val canAskAgain = activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+            val canAskAgain = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.canAskAgain(Manifest.permission.POST_NOTIFICATIONS)
             if (!canAskAgain) openNotificationSettings(context)
         }
     }
@@ -69,6 +68,10 @@ fun openNotificationSettings(context: Context) {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     context.startActivity(intent)
 }
+
+/** After a refusal, whether Android would still show the dialog for [permission]. */
+internal fun Context.canAskAgain(permission: String): Boolean =
+    findActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, permission) } == true
 
 private fun Context.findActivity(): Activity? {
     var current: Context = this

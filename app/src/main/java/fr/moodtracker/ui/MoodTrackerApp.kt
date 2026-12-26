@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.moodtracker.R
 import fr.moodtracker.ui.calendar.CalendarScreen
 import fr.moodtracker.ui.components.DayEditorSheet
+import fr.moodtracker.ui.components.rememberHealthDay
 import fr.moodtracker.ui.settings.LargeTitleHeight
 import fr.moodtracker.ui.settings.SettingsScreen
 import fr.moodtracker.ui.stats.StatsScreen
@@ -105,6 +106,7 @@ fun MoodTrackerApp(
             onEnableLock = onEnableLock,
             onDisableLock = viewModel::disableBiometricLock,
             onWeekStartChange = viewModel::setWeekStart,
+            onShowHealthChange = viewModel::setShowHealth,
             onExport = viewModel::exportTo,
             onImport = viewModel::importFrom,
         )
@@ -163,6 +165,7 @@ fun MoodTrackerApp(
                             onDayClick = { day ->
                                 if (day != today) editingDay = day.toEpochDay()
                             },
+                            health = rememberHealthDay(today, shown = settings.showHealth && today.toEpochDay() in loaded),
                         )
                         Tab.Calendar -> CalendarScreen(
                             today = today,
@@ -185,10 +188,12 @@ fun MoodTrackerApp(
     val day = editingDay
     if (day != null && entries != null) {
         val date = LocalDate.ofEpochDay(day)
+        val entry = entries?.get(day)
         DayEditorSheet(
             date = date,
             today = today,
-            entry = entries?.get(day),
+            entry = entry,
+            health = rememberHealthDay(date, shown = settings.showHealth && entry != null),
             onSave = { mood, note -> viewModel.save(date, mood, note) },
             onDelete = { viewModel.delete(date) },
             onDismiss = { editingDay = null },

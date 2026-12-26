@@ -81,6 +81,10 @@ class MoodViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { container.settings.setWeekStart(day) }
     }
 
+    fun setShowHealth(show: Boolean) {
+        viewModelScope.launch { container.settings.setShowHealth(show) }
+    }
+
     fun disableBiometricLock() {
         viewModelScope.launch {
             container.settings.setBiometricLock(false)

@@ -39,6 +39,8 @@ data class Settings(
     val lastReminderOutcome: ReminderOutcome? = null,
     /** First day of the calendar week chosen in Settings; null follows the app's language. */
     val weekStart: DayOfWeek? = null,
+    /** Show sleep, steps and exercise from Health Connect on logged days. */
+    val showHealth: Boolean = false,
 )
 
 /** Week starts the user can pick in Settings. */
@@ -55,6 +57,7 @@ class SettingsRepository(context: Context) {
         val LastReminderAt = longPreferencesKey("last_reminder_at")
         val LastReminderOutcome = stringPreferencesKey("last_reminder_outcome")
         val WeekStart = stringPreferencesKey("week_start")
+        val ShowHealth = booleanPreferencesKey("show_health")
     }
 
     val settings: Flow<Settings> = store.data
@@ -69,6 +72,7 @@ class SettingsRepository(context: Context) {
                 lastReminderAt = prefs[Keys.LastReminderAt],
                 lastReminderOutcome = ReminderOutcome.fromName(prefs[Keys.LastReminderOutcome]),
                 weekStart = WeekStartChoices.firstOrNull { it.name == prefs[Keys.WeekStart] },
+                showHealth = prefs[Keys.ShowHealth] ?: defaults.showHealth,
             )
         }
 
@@ -89,6 +93,10 @@ class SettingsRepository(context: Context) {
     suspend fun setWeekStart(day: DayOfWeek) {
         require(day in WeekStartChoices) { "Unsupported week start: $day" }
         store.edit { it[Keys.WeekStart] = day.name }
+    }
+
+    suspend fun setShowHealth(show: Boolean) {
+        store.edit { it[Keys.ShowHealth] = show }
     }
 
     suspend fun recordReminder(atMillis: Long, outcome: ReminderOutcome) {

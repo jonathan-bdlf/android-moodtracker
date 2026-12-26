@@ -44,6 +44,7 @@ import fr.moodtracker.data.MoodEntry
 import fr.moodtracker.data.OnMoodColor
 import fr.moodtracker.data.currentStreak
 import fr.moodtracker.data.moodOrNull
+import fr.moodtracker.health.HealthDay
 import fr.moodtracker.ui.components.MoodCard
 import fr.moodtracker.ui.components.MoodEditor
 import fr.moodtracker.ui.components.moodCardBrush
@@ -63,6 +64,7 @@ fun TodayScreen(
     onSave: (Mood, String) -> Unit,
     onDelete: () -> Unit,
     onDayClick: (LocalDate) -> Unit,
+    health: HealthDay? = null,
 ) {
     val entry = entries[today.toEpochDay()]
     val streak = remember(entries, today) { currentStreak(entries.keys, today) }
@@ -100,6 +102,7 @@ fun TodayScreen(
                 entry = entry,
                 onSave = onSave,
                 onDelete = onDelete,
+                health = health,
                 onSelectionChange = { preview = it },
             )
         }

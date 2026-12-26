@@ -44,6 +44,16 @@
     <string name="cancel">Annuler</string>
     <string name="ok">OK</string>
 
+    <!-- Données de santé -->
+    <string name="health_sleep">Sommeil</string>
+    <string name="health_steps">Pas</string>
+    <string name="health_exercise">Exercice</string>
+    <string name="health_no_data">Aucune donnée</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours_minutes">%1$d h %2$02d</string>
+    <string name="health_privacy_title">Tes données de santé</string>
+    <string name="health_privacy_text">Moodtracker lit ton sommeil, tes pas et tes exercices dans Santé Connect pour les afficher à côté de ton humeur, les jours que tu as notés.\n\nL\'app ne fait que lire ces données : elle ne les modifie pas, ne les enregistre pas, ne les sauvegarde pas et ne les partage pas. Elle n\'a pas la permission Internet.\n\nL\'accès aux données passées est facultatif : il permet de voir les jours situés plus de 30 jours avant l\'activation.\n\nTu peux tout désactiver à tout moment dans les réglages de Moodtracker ou dans Santé Connect.</string>
+
     <!-- Calendrier -->
     <string name="previous_month">Mois précédent</string>
     <string name="next_month">Mois suivant</string>
@@ -92,8 +102,12 @@
     <string name="next_reminder">Prochain rappel</string>
     <string name="next_reminder_today">Aujourd\'hui à %1$s</string>
     <string name="next_reminder_tomorrow">Demain à %1$s</string>
-    <string name="battery_optimized_text">Batterie en mode « Optimisée » : le téléphone peut arrêter Moodtracker avant le rappel, surtout la nuit. Ouvre les réglages de l\'app, puis Batterie, et choisis « Non restreinte ».</string>
-    <string name="battery_open_settings">Ouvrir les réglages de l\'app</string>
+    <string name="section_health">Santé</string>
+    <string name="health_switch">Afficher les données de santé</string>
+    <string name="health_switch_desc">Sommeil, pas et exercice depuis Santé Connect, pour les jours notés</string>
+    <string name="health_unavailable">Santé Connect n\'est pas disponible sur ce téléphone. Sur Android 9 à 13, installe-le ou mets-le à jour depuis le Play Store.</string>
+    <string name="health_permissions">Autorisations Santé Connect</string>
+    <string name="health_permissions_desc">Lecture seule. Moodtracker ne copie et ne sauvegarde rien.</string>
     <string name="section_privacy">Confidentialité</string>
     <string name="lock_title">Verrouillage</string>
     <string name="lock_desc">Empreinte, visage ou code du téléphone pour ouvrir l\'app</string>

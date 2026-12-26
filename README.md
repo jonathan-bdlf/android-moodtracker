@@ -17,6 +17,7 @@ No ads, no account, no tracking: the app does not even have the Internet permiss
 - **Five moods**: very bad, bad, meh, good, very good, plus an optional note for the day.
 - **Calendar** coloured by mood; tap any past day to fill it in or edit it. The week can start on Monday or Sunday.
 - **Statistics**: days logged, average mood, current and best streak, breakdown, and a "year in pixels".
+- **Health data** (optional, off by default): sleep, steps and exercise from Health Connect next to your mood, on the days you have logged.
 - **Daily reminder** at the time you choose, only if the day is not logged yet.
 - **Home-screen widget**: log today's mood in one tap.
 - **App lock** with fingerprint, face or your phone PIN.
@@ -38,11 +39,8 @@ On Samsung phones, **Auto Blocker** prevents installing apps from outside the of
 
 - Everything stays on your phone, in the app's private storage.
 - No Internet permission, no analytics, no ads, no account.
+- Health data is read-only and only if you turn it on: it is shown on screen, never stored, exported or backed up.
 - Data only leaves the device through Android's own Google backup (end-to-end encrypted on Android 9+ with a screen lock) or a file you export yourself. Exported files are plain JSON: keep them somewhere private.
-
-## Reminder not showing up?
-
-Some phones (Samsung One UI in particular) freeze or stop apps in the background when their battery mode is "Optimized", which can swallow the evening reminder. In the app, **Settings** shows when the next reminder is due and, if the app is battery-optimized, a shortcut to its battery settings: choose **Unrestricted** for Moodtracker.
 
 ## Build
 
@@ -61,16 +59,16 @@ keyAlias=...
 keyPassword=...
 ```
 
-Minimum Android version: 8.0 (API 26). Built with Kotlin, Jetpack Compose and Material 3, Room, DataStore, Jetpack Glance and AndroidX Biometric.
+Minimum Android version: 8.0 (API 26). Built with Kotlin, Jetpack Compose and Material 3, Room, DataStore, Jetpack Glance, AndroidX Biometric and Health Connect (Android 9+; built in since Android 14, a separate app before).
 
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest          # 32 JVM tests
-./gradlew connectedDebugAndroidTest  # 43 tests on a device or emulator
+./gradlew testDebugUnitTest          # 37 JVM tests
+./gradlew connectedDebugAndroidTest  # 54 tests on a device or emulator
 ```
 
-They cover statistics and streaks, reminder scheduling (including daylight saving changes), dates in both languages, the database, the backup format (invalid, oversized or crafted files), the Compose UI, language switching and a full Today, Calendar and Stats flow.
+They cover statistics and streaks, reminder scheduling (including daylight saving changes), dates in both languages, the database, the backup format (invalid, oversized or crafted files), the Compose UI, reading Health Connect (Android 14+), language switching and a full Today, Calendar and Stats flow.
 
 ## Contributing
 
